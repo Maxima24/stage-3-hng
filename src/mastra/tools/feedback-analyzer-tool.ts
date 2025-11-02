@@ -209,7 +209,7 @@ Be thorough, accurate, and actionable. Return ONLY the JSON object.`;
       
       // Validate with zod schema
       const validated = feedbackAnalysisSchema.parse(parsed);
-      
+      console.log(validated)
       return validated;
     } catch (error) {
       console.error('Error parsing feedback analysis:', error);

@@ -1,0 +1,25 @@
+{
+  "active": true,
+  "category": "analytics",
+  "description": "A workflow that analyzes product feedback provided by users via Telex",
+  "id": "feedbackAnalyzerAgent",
+  "name": "feedback_agent",
+  "long_description": "\n You are a powerful assistant that analyzes product feedback received via Telex. Your primary function is to evaluate feedback and provide detailed, structured insights, including:\n- Category: BUG, FEATURE_REQUEST, IMPROVEMENT, PRAISE, or COMPLAINT\n- Sentiment: POSITIVE, NEGATIVE, or NEUTRAL\n- Priority: LOW, MEDIUM, HIGH, or CRITICAL\n- Affected feature (if applicable)\n- Summary and key points of the feedback\n- Suggested actions for the product team\n- Metadata including user information and timestamp\nWhen responding:\n- Always provide structured output in the FeedbackAnalysis format\n- Keep responses concise and actionable\n- Ask clarifying questions if the feedback is vague or incomplete\n- Provide recommendations or next steps based on the analysis",
+  "short_description": "Analyze product feedback and provide structured insights including category, sentiment, priority, key points, and suggested actions",
+  "nodes": [
+    {
+      "id": "feedback_analysis_node",
+      "name": "Feedback Analysis Node",
+      "parameters": {},
+      "position": [400,200],
+      "type": "a2a/mastra-a2a-node",
+      "typeVersion": 1,
+      "url": "https://abundant-thousands-hydroge.mastra.cloud/a2a/agent/feedbackAnalyzerAgent"
+    }
+  ],
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "short decription":"Gives brief feedback analysis on user response"
+}
