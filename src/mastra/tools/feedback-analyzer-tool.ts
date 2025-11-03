@@ -53,16 +53,125 @@ export const feedbackAnalysisSchema = z.object({
   })
 });
 
+// Helper function to format the analysis into a friendly message
+function formatFriendlyOutput(analysis: z.infer<typeof feedbackAnalysisSchema>): string {
+  const priorityEmoji = {
+    CRITICAL: '🔴',
+    HIGH: '🟠',
+    MEDIUM: '🟡',
+    LOW: '🟢'
+  };
+
+  const sentimentEmoji = {
+    POSITIVE: '😊',
+    NEGATIVE: '😞',
+    NEUTRAL: '😐',
+    MIXED: '🤔'
+  };
+
+  const categoryLabels = {
+    BUG: '🐛 Bug Report',
+    FEATURE_REQUEST: '✨ Feature Request',
+    IMPROVEMENT: '📈 Improvement',
+    PRAISE: '🎉 Praise',
+    COMPLAINT: '😤 Complaint',
+    QUESTION: '❓ Question',
+    OTHER: '📝 Other'
+  };
+
+  let output = `## Feedback Analysis\n\n`;
+  
+  // Category and Priority
+  output += `**Type:** ${categoryLabels[analysis.category]}\n`;
+  output += `**Priority:** ${priorityEmoji[analysis.priority.level]} ${analysis.priority.level}\n`;
+  output += `*${analysis.priority.reasoning}*\n\n`;
+
+  // Sentiment
+  output += `**Sentiment:** ${sentimentEmoji[analysis.sentiment.label]} ${analysis.sentiment.label} (${analysis.sentiment.confidence}% confidence)\n`;
+  output += `*${analysis.sentiment.reasoning}*\n\n`;
+
+  // Key Insights
+  output += `### 🔍 Key Insights\n`;
+  analysis.keyInsights.forEach((insight, i) => {
+    output += `${i + 1}. ${insight}\n`;
+  });
+  output += `\n`;
+
+  // Affected Features
+  if (analysis.affectedFeatures.length > 0) {
+    output += `**Affected Areas:** ${analysis.affectedFeatures.join(', ')}\n\n`;
+  }
+
+  // User Impact
+  output += `### 👥 User Impact\n`;
+  output += `- **Scope:** ${analysis.userImpact.scope.replace('_', ' ').toLowerCase()} user(s)\n`;
+  output += `- **Frequency:** ${analysis.userImpact.frequency.replace('_', ' ').toLowerCase()}\n`;
+  output += `- **Disruption:** ${analysis.userImpact.disruption} level\n\n`;
+
+  // Recommendations
+  const hasRecommendations = Object.values(analysis.recommendations).some(r => r !== null);
+  if (hasRecommendations) {
+    output += `### 💡 Recommendations\n`;
+    if (analysis.recommendations.engineering) {
+      output += `**Engineering:** ${analysis.recommendations.engineering}\n`;
+    }
+    if (analysis.recommendations.product) {
+      output += `**Product:** ${analysis.recommendations.product}\n`;
+    }
+    if (analysis.recommendations.support) {
+      output += `**Support:** ${analysis.recommendations.support}\n`;
+    }
+    if (analysis.recommendations.documentation) {
+      output += `**Documentation:** ${analysis.recommendations.documentation}\n`;
+    }
+    if (analysis.recommendations.communication) {
+      output += `**Communication:** ${analysis.recommendations.communication}\n`;
+    }
+    output += `\n`;
+  }
+
+  // Patterns
+  if (analysis.patterns.isRecurring || analysis.patterns.trend || analysis.patterns.correlations) {
+    output += `### 📊 Pattern Analysis\n`;
+    if (analysis.patterns.isRecurring) {
+      output += `⚠️ This appears to be a **recurring issue**\n`;
+    }
+    if (analysis.patterns.trend) {
+      output += `📈 **Trend:** ${analysis.patterns.trend}\n`;
+    }
+    if (analysis.patterns.correlations) {
+      output += `🔗 **Correlations:** ${analysis.patterns.correlations}\n`;
+    }
+    if (analysis.patterns.relatedFeedback.length > 0) {
+      output += `**Related feedback items:** ${analysis.patterns.relatedFeedback.length}\n`;
+    }
+    output += `\n`;
+  }
+
+  // Metadata
+  output += `### 📋 Metadata\n`;
+  output += `- **Complexity:** ${analysis.metadata.complexity}\n`;
+  output += `- **Estimated Effort:** ${analysis.metadata.estimatedEffort.replace('_', ' ')}\n`;
+  output += `- **Business Value:** ${analysis.metadata.businessValue}\n`;
+  output += `- **Tags:** ${analysis.tags.join(', ')}\n`;
+
+  return output;
+}
+
 export const feedbackAnalysisTool = createTool({
   id: 'analyze-feedback',
   description: 'Analyzes product feedback with deep classification and actionable insights',
   inputSchema: z.object({
     feedback: z.string().describe('The feedback text to analyze'),
-    previousFeedback: z.array(z.string()).optional().describe('Previous feedback for pattern detection')
+    previousFeedback: z.array(z.string()).optional().describe('Previous feedback for pattern detection'),
+    outputFormat: z.enum(['json', 'friendly']).default('friendly').describe('Output format: json for raw data, friendly for human-readable')
   }),
-  outputSchema: feedbackAnalysisSchema,
+  outputSchema: z.union([
+    feedbackAnalysisSchema,
+    z.object({ formattedAnalysis: z.string(), rawData: feedbackAnalysisSchema })
+  ]),
   execute: async ({ context }) => {
-    const { feedback, previousFeedback = [] } = context;
+    const { feedback, previousFeedback = [], outputFormat = 'friendly' } = context;
     
     const prompt = `You are an expert product feedback analyzer. Analyze the following feedback comprehensively.
 
@@ -147,7 +256,7 @@ Use null if not applicable.
 
 ## OUTPUT FORMAT:
 
-Respond with ONLY a valid JSON object (no markdown, no code blocks):
+JSON object (no markdown, no code blocks):
 
 {
   "category": "BUG|FEATURE_REQUEST|IMPROVEMENT|PRAISE|COMPLAINT|QUESTION|OTHER",
@@ -209,13 +318,24 @@ Be thorough, accurate, and actionable. Return ONLY the JSON object.`;
       
       // Validate with zod schema
       const validated = feedbackAnalysisSchema.parse(parsed);
-      console.log(validated)
-      return validated;
+      console.log('Raw analysis:', validated);
+
+      // Return based on requested format
+      if (outputFormat === 'json') {
+        return validated;
+      } else {
+        const friendlyOutput = formatFriendlyOutput(validated);
+        console.log('Friendly output:', friendlyOutput);
+        return {
+          formattedAnalysis: friendlyOutput,
+          rawData: validated
+        };
+      }
     } catch (error) {
       console.error('Error parsing feedback analysis:', error);
       
       // Fallback response with better structure
-      return {
+      const fallbackAnalysis = {
         category: 'OTHER' as const,
         sentiment: {
           label: 'NEUTRAL' as const,
@@ -256,6 +376,15 @@ Be thorough, accurate, and actionable. Return ONLY the JSON object.`;
           businessValue: 'MEDIUM' as const
         }
       };
+
+      if (outputFormat === 'json') {
+        return fallbackAnalysis;
+      } else {
+        return {
+          formattedAnalysis: formatFriendlyOutput(fallbackAnalysis),
+          rawData: fallbackAnalysis
+        };
+      }
     }
   }
 });
