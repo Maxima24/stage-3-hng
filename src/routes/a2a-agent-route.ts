@@ -110,7 +110,7 @@ export const a2aAgentRoute = registerApiRoute('/a2a/agent/:agentId', {
             state: 'completed',
             timestamp: new Date().toISOString(),
             message: {
-              messageId: randomUUID(),
+              messageId: randomUUID(),  
               role: 'agent',
               parts: [{ kind: 'text', text: agentText }],
               kind: 'message'

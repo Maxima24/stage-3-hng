@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "start:dev": "tsx watch src/index.ts",
-    "build":"mastra build",
+    "build": "mastra build",
     "dev": "mastra dev",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
@@ -27,12 +27,14 @@
   },
   "dependencies": {
     "@ai-sdk/google": "^2.0.26",
+    "@ai-sdk/openai": "^2.0.59",
     "@google/generative-ai": "^0.24.1",
     "@mastra/core": "^0.23.3",
     "@mastra/libsql": "^0.16.1",
     "@mastra/loggers": "^0.10.18",
     "@mastra/memory": "^0.15.10",
     "mastra": "^0.17.7",
+    "openai": "^6.7.0",
     "zod": "^3.25.76"
   }
 }
